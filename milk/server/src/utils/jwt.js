@@ -1,9 +1,19 @@
 import jwt from 'jsonwebtoken'
 
+const getRequiredSecret = (name) => {
+  const secret = process.env[name]
+
+  if (!secret) {
+    throw new Error(`缺少必需的环境变量 ${name}`)
+  }
+
+  return secret
+}
+
 export const generateAccessToken = (userId) => {
   return jwt.sign(
     { userId },
-    process.env.JWT_SECRET || 'dev-secret-key',
+    getRequiredSecret('JWT_SECRET'),
     { expiresIn: '15m' }
   )
 }
@@ -11,15 +21,15 @@ export const generateAccessToken = (userId) => {
 export const generateRefreshToken = (userId) => {
   return jwt.sign(
     { userId },
-    process.env.JWT_REFRESH_SECRET || 'dev-refresh-secret-key',
+    getRequiredSecret('JWT_REFRESH_SECRET'),
     { expiresIn: '7d' }
   )
 }
 
 export const verifyAccessToken = (token) => {
-  return jwt.verify(token, process.env.JWT_SECRET || 'dev-secret-key')
+  return jwt.verify(token, getRequiredSecret('JWT_SECRET'))
 }
 
 export const verifyRefreshToken = (token) => {
-  return jwt.verify(token, process.env.JWT_REFRESH_SECRET || 'dev-refresh-secret-key')
+  return jwt.verify(token, getRequiredSecret('JWT_REFRESH_SECRET'))
 }
