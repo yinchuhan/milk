@@ -13,6 +13,10 @@ import postRoutes from './routes/posts.js'
 
 dotenv.config()
 
+if (!process.env.JWT_SECRET || !process.env.JWT_REFRESH_SECRET) {
+  throw new Error('启动失败：请先配置 JWT_SECRET 和 JWT_REFRESH_SECRET 环境变量')
+}
+
 const app = express()
 const httpServer = createServer(app)
 
@@ -131,9 +135,8 @@ const startServer = async () => {
 ║   ✅ Server running on port ${PORT}              ║
 ║   🌐 Environment: ${process.env.NODE_ENV || 'development'}                ║
 ║   🔗 http://localhost:${PORT}                  ║
-║                                               ║
 ╚═══════════════════════════════════════════════╝
-      `)
+`)
     })
   } catch (error) {
     console.error('Failed to start server:', error)
