@@ -1,13 +1,16 @@
 import express from 'express'
+import mongoose from 'mongoose'
 import Post from '../models/Post.js'
 import { authenticate } from '../middlewares/auth.js'
+import { parsePagination } from '../utils/pagination.js'
 
 const router = express.Router()
 
 router.get('/', authenticate, async (req, res, next) => {
   try {
-    const { page = 1, limit = 20, type = 'all' } = req.query
-    
+    const { type = 'all' } = req.query
+    const { page, limit, skip } = parsePagination(req.query)
+
     let query = { isDeleted: false }
     
     if (type === 'following') {
@@ -15,12 +18,12 @@ router.get('/', authenticate, async (req, res, next) => {
     } else if (type === 'user') {
       query.author = req.user._id
     }
-    
+
     const posts = await Post.find(query)
       .populate('author', '-password -refreshToken')
       .sort({ createdAt: -1 })
-      .limit(limit * 1)
-      .skip((page - 1) * limit)
+      .limit(limit)
+      .skip(skip)
     
     const count = await Post.countDocuments(query)
     
@@ -29,9 +32,9 @@ router.get('/', authenticate, async (req, res, next) => {
       data: {
         items: posts,
         total: count,
-        page: Number(page),
-        limit: Number(limit),
-        hasMore: (page * limit) < count
+        page,
+        limit,
+        hasMore: page * limit < count
       }
     })
   } catch (error) {
@@ -42,22 +45,33 @@ router.get('/', authenticate, async (req, res, next) => {
 router.post('/', authenticate, async (req, res, next) => {
   try {
     const { content, images, videos, topics, mentions, visibility, allowComment } = req.body
-    
-    if (!content || content.trim().length === 0) {
+
+    for (const field of ['images', 'videos', 'topics', 'mentions']) {
+      if (req.body[field] !== undefined && !Array.isArray(req.body[field])) {
+        return res.status(400).json({
+          success: false,
+          message: `${field}必须是数组`
+        })
+      }
+    }
+
+    if (typeof content !== 'string' || content.trim().length === 0) {
       return res.status(400).json({
         success: false,
         message: '动态内容不能为空'
       })
     }
-    
-    const topicMatches = content.match(/#\w+/g) || []
-    
+
+    const normalizedContent = content.trim()
+    const topicMatches = normalizedContent.match(/#[\p{L}\p{N}_]+/gu) || []
+    const extractedTopics = topicMatches.map(tag => tag.slice(1))
+
     const post = await Post.create({
       author: req.user._id,
-      content,
+      content: normalizedContent,
       images: images || [],
       videos: videos || [],
-      topics: topics ? [...new Set([...topics, ...topicMatches])] : topicMatches,
+      topics: topics ? [...new Set([...topics, ...extractedTopics])] : extractedTopics,
       mentions: mentions || [],
       visibility: visibility || 0,
       allowComment: allowComment !== false
@@ -98,6 +112,28 @@ router.get('/:id', authenticate, async (req, res, next) => {
   }
 })
 
+router.get('/:id/comments', authenticate, async (req, res, next) => {
+  try {
+    const post = await Post.findById(req.params.id)
+      .select('comments isDeleted')
+      .populate('comments.author', '-password -refreshToken')
+
+    if (!post || post.isDeleted) {
+      return res.status(404).json({
+        success: false,
+        message: '动态不存在'
+      })
+    }
+
+    res.json({
+      success: true,
+      data: post.comments
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
 router.put('/:id', authenticate, async (req, res, next) => {
   try {
     const post = await Post.findById(req.params.id)
@@ -124,7 +160,7 @@ router.put('/:id', authenticate, async (req, res, next) => {
         updates[key] = req.body[key]
       }
     }
-    
+
     const updatedPost = await Post.findByIdAndUpdate(
       req.params.id,
       updates,
@@ -204,6 +240,32 @@ router.post('/:id/like', authenticate, async (req, res, next) => {
   }
 })
 
+router.delete('/:id/like', authenticate, async (req, res, next) => {
+  try {
+    const post = await Post.findById(req.params.id)
+
+    if (!post || post.isDeleted) {
+      return res.status(404).json({
+        success: false,
+        message: '动态不存在'
+      })
+    }
+
+    await post.removeLike(req.user._id)
+
+    res.json({
+      success: true,
+      message: '已取消点赞',
+      data: {
+        liked: false,
+        likesCount: post.likes.length
+      }
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
 router.post('/:id/comments', authenticate, async (req, res, next) => {
   try {
     const { content, parentComment } = req.body
@@ -230,11 +292,33 @@ router.post('/:id/comments', authenticate, async (req, res, next) => {
         message: '此动态不允许评论'
       })
     }
-    
+
+    const normalizedParentComment = parentComment || null
+
+    if (normalizedParentComment) {
+      if (!mongoose.Types.ObjectId.isValid(normalizedParentComment)) {
+        return res.status(400).json({
+          success: false,
+          message: '父评论ID无效'
+        })
+      }
+
+      const parentExists = post.comments.some(
+        comment => comment._id.toString() === normalizedParentComment
+      )
+
+      if (!parentExists) {
+        return res.status(404).json({
+          success: false,
+          message: '父评论不存在'
+        })
+      }
+    }
+
     const comment = {
       author: req.user._id,
       content,
-      parentComment: parentComment || null
+      parentComment: normalizedParentComment
     }
     
     post.comments.push(comment)

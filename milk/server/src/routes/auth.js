@@ -1,13 +1,19 @@
 import express from 'express'
 import User from '../models/User.js'
+import { authenticate } from '../middlewares/auth.js'
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '../utils/jwt.js'
 
 const router = express.Router()
 
 router.post('/register', async (req, res, next) => {
   try {
-    const { email, password, nickname, phone } = req.body
-    
+    const rawEmail = req.body.email
+    const rawPhone = req.body.phone
+    const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : rawEmail
+    const normalizedPhone = typeof rawPhone === 'string' ? rawPhone.trim() : ''
+    const phone = normalizedPhone || undefined
+    const { password, nickname } = req.body
+
     const existingUser = await User.findOne({
       $or: [
         { email: email },
@@ -57,9 +63,23 @@ router.post('/register', async (req, res, next) => {
 
 router.post('/login', async (req, res, next) => {
   try {
-    const { email, password } = req.body
-    
-    const user = await User.findOne({ email }).select('+password')
+    const { email, phone, password } = req.body
+    const identifier = typeof email === 'string'
+      ? email.trim().toLowerCase()
+      : (typeof phone === 'string' ? phone.trim() : '')
+
+    if (!identifier || !password) {
+      return res.status(400).json({
+        success: false,
+        message: '请输入邮箱/手机号和密码'
+      })
+    }
+
+    const loginQuery = /^1[3-9]\d{9}$/.test(identifier)
+      ? { phone: identifier }
+      : { email: identifier }
+
+    const user = await User.findOne(loginQuery).select('+password')
     
     if (!user) {
       return res.status(401).json({
@@ -135,7 +155,7 @@ router.post('/refresh', async (req, res, next) => {
         message: '无效的刷新令牌'
       })
     }
-    
+
     const newAccessToken = generateAccessToken(user._id)
     const newRefreshToken = generateRefreshToken(user._id)
     
@@ -157,7 +177,7 @@ router.post('/refresh', async (req, res, next) => {
   }
 })
 
-router.post('/logout', async (req, res, next) => {
+router.post('/logout', authenticate, async (req, res, next) => {
   try {
     await User.findByIdAndUpdate(req.user._id, {
       refreshToken: null,

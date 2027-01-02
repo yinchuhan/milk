@@ -10,6 +10,8 @@ import connectDB from './config/database.js'
 import authRoutes from './routes/auth.js'
 import userRoutes from './routes/users.js'
 import postRoutes from './routes/posts.js'
+import { verifyAccessToken } from './utils/jwt.js'
+import User from './models/User.js'
 
 dotenv.config()
 
@@ -90,9 +92,14 @@ app.use((err, req, res, next) => {
     })
   }
 
-  res.status(err.statusCode || 500).json({
+  const statusCode = err.statusCode || 500
+  const message = statusCode === 500 && process.env.NODE_ENV === 'production'
+    ? '服务器内部错误'
+    : (err.message || '服务器内部错误')
+
+  res.status(statusCode).json({
     success: false,
-    message: err.message || '服务器内部错误'
+    message
   })
 })
 
@@ -103,16 +110,57 @@ app.use((req, res) => {
   })
 })
 
+io.use(async (socket, next) => {
+  try {
+    const headerToken = socket.handshake.headers?.authorization
+      ?.replace(/^Bearer\s+/i, '')
+    const token = socket.handshake.auth?.token || headerToken
+
+    if (!token) {
+      return next(new Error('未提供访问令牌'))
+    }
+
+    const decoded = verifyAccessToken(token)
+    const user = await User.findById(decoded.userId).select('_id')
+
+    if (!user) {
+      return next(new Error('用户不存在'))
+    }
+
+    socket.data.userId = user._id.toString()
+    next()
+  } catch (error) {
+    next(new Error('无效的访问令牌'))
+  }
+})
+
 io.on('connection', (socket) => {
   console.log('User connected:', socket.id)
 
   socket.on('join', (userId) => {
+    if (userId !== socket.data.userId) {
+      socket.emit('error', { message: '只能加入自己的用户房间' })
+      return
+    }
+
     socket.join(userId)
     console.log(`User ${userId} joined room`)
   })
 
   socket.on('sendMessage', (data) => {
-    io.to(data.recipientId).emit('newMessage', data)
+    if (!data || typeof data !== 'object' || !data.recipientId) {
+      socket.emit('error', { message: '消息接收人无效' })
+      return
+    }
+
+    const message = {
+      ...data,
+      senderId: socket.data.userId,
+      sender: socket.data.userId,
+      createdAt: new Date().toISOString()
+    }
+
+    io.to(data.recipientId).emit('newMessage', message)
   })
 
   socket.on('disconnect', () => {
