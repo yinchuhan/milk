@@ -43,6 +43,7 @@ export default function MainLayout() {
   
   return (
     <div className="min-h-screen bg-milk-light">
+      {/* Header */}
       <header className="fixed top-0 left-0 right-0 h-16 bg-white border-b border-milk-border z-50">
         <div className="max-w-7xl mx-auto h-full px-4 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3">
@@ -89,6 +90,7 @@ export default function MainLayout() {
       </header>
       
       <div className="pt-16 flex">
+        {/* Sidebar */}
         <aside className="fixed left-0 top-16 bottom-0 w-20 lg:w-64 bg-white border-r border-milk-border p-4 overflow-y-auto">
           <nav className="space-y-2">
             {navItems.map((item) => {
@@ -133,12 +135,14 @@ export default function MainLayout() {
           </nav>
         </aside>
         
+        {/* Main Content */}
         <main className="flex-1 lg:ml-64 xl:mr-64 min-h-[calc(100vh-4rem)]">
           <div className="max-w-2xl mx-auto p-6">
             <Outlet />
           </div>
         </main>
         
+        {/* Right Sidebar - Recommendations */}
         <aside className="hidden xl:block fixed right-0 top-16 bottom-0 w-64 p-6 overflow-y-auto">
           <div className="sticky top-6">
             <h3 className="font-heading font-semibold text-lg mb-4">推荐关注</h3>

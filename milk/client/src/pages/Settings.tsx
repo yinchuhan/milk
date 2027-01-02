@@ -78,6 +78,7 @@ export default function Settings() {
       </motion.div>
       
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        {/* Sidebar */}
         <div className="lg:col-span-1">
           <div className="card p-4">
             <div className="flex items-center gap-4 mb-6 pb-6 border-b border-milk-border">
@@ -110,6 +111,7 @@ export default function Settings() {
           </div>
         </div>
         
+        {/* Content */}
         <div className="lg:col-span-3">
           <motion.div
             key={activeTab}
