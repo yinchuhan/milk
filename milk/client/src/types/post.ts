@@ -1,8 +1,10 @@
-import { User } from './user'
+import { UserSummary } from './user'
 
 export interface Comment {
   _id: string
-  author: User
+  // The current backend only populates comments in some endpoints; keep the
+  // raw ObjectId shape representable until the contract is normalized.
+  author: UserSummary | string
   content: string
   likes: string[]
   createdAt: string
@@ -11,7 +13,7 @@ export interface Comment {
 
 export interface Post {
   _id: string
-  author: User
+  author: UserSummary
   content: string
   images: string[]
   videos: string[]

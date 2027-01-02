@@ -1,5 +1,8 @@
 import api from './api'
-import { AuthResponse } from '../types/user'
+import { ApiResponse, AuthResponse, User } from '../types/user'
+
+const ACCESS_TOKEN_KEY = 'milk_access_token'
+const REFRESH_TOKEN_KEY = 'milk_refresh_token'
 
 export const authService = {
   async register(data: {
@@ -8,21 +11,21 @@ export const authService = {
     nickname: string
     phone?: string
   }): Promise<AuthResponse> {
-    const response = await api.post('/auth/register', data)
-    if (response.data.success) {
-      const { user, accessToken, refreshToken } = response.data.data
-      localStorage.setItem('milk_access_token', accessToken)
-      localStorage.setItem('milk_refresh_token', refreshToken)
+    const response = await api.post<AuthResponse>('/auth/register', data)
+    if (response.data.success && response.data.data) {
+      const { accessToken, refreshToken } = response.data.data
+      localStorage.setItem(ACCESS_TOKEN_KEY, accessToken)
+      localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken)
     }
     return response.data
   },
 
   async login(email: string, password: string): Promise<AuthResponse> {
-    const response = await api.post('/auth/login', { email, password })
-    if (response.data.success) {
-      const { user, accessToken, refreshToken } = response.data.data
-      localStorage.setItem('milk_access_token', accessToken)
-      localStorage.setItem('milk_refresh_token', refreshToken)
+    const response = await api.post<AuthResponse>('/auth/login', { email, password })
+    if (response.data.success && response.data.data) {
+      const { accessToken, refreshToken } = response.data.data
+      localStorage.setItem(ACCESS_TOKEN_KEY, accessToken)
+      localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken)
     }
     return response.data
   },
@@ -31,19 +34,25 @@ export const authService = {
     try {
       await api.post('/auth/logout')
     } finally {
-      localStorage.removeItem('milk_access_token')
-      localStorage.removeItem('milk_refresh_token')
+      localStorage.removeItem(ACCESS_TOKEN_KEY)
+      localStorage.removeItem(REFRESH_TOKEN_KEY)
     }
   },
 
-  async getCurrentUser() {
-    const response = await api.get('/users/me')
+  async getCurrentUser(): Promise<User> {
+    const response = await api.get<ApiResponse<User>>('/users/me')
+    if (!response.data.success || !response.data.data) {
+      throw new Error(response.data.message || '获取当前用户失败')
+    }
     return response.data.data
   },
 
-  async updateProfile(data: any) {
-    const response = await api.put('/users/me', data)
-    return response.data
+  async updateProfile(data: Partial<Pick<User, 'nickname' | 'signature' | 'gender' | 'birthday' | 'location' | 'backgroundImage' | 'avatar' | 'privacy'>>): Promise<User> {
+    const response = await api.put<ApiResponse<User>>('/users/me', data)
+    if (!response.data.success || !response.data.data) {
+      throw new Error(response.data.message || '资料更新失败')
+    }
+    return response.data.data
   },
 
   async changePassword(oldPassword: string, newPassword: string) {
@@ -52,6 +61,6 @@ export const authService = {
   },
 
   isAuthenticated(): boolean {
-    return !!localStorage.getItem('milk_access_token')
+    return !!localStorage.getItem(ACCESS_TOKEN_KEY)
   }
 }

@@ -1,4 +1,4 @@
-import axios, { AxiosError } from 'axios'
+import axios, { AxiosError, AxiosRequestConfig } from 'axios'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
@@ -8,9 +8,56 @@ const api = axios.create({
   timeout: 10000
 })
 
+const ACCESS_TOKEN_KEY = 'milk_access_token'
+const REFRESH_TOKEN_KEY = 'milk_refresh_token'
+
+let refreshPromise: Promise<string> | null = null
+
+function clearTokensAndRedirect() {
+  localStorage.removeItem(ACCESS_TOKEN_KEY)
+  localStorage.removeItem(REFRESH_TOKEN_KEY)
+
+  if (window.location.pathname !== '/login') {
+    window.location.assign('/login')
+  }
+}
+
+function refreshAccessToken(): Promise<string> {
+  if (refreshPromise) {
+    return refreshPromise
+  }
+
+  refreshPromise = (async () => {
+    const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY)
+    if (!refreshToken) {
+      throw new Error('No refresh token')
+    }
+
+    const apiBaseURL = import.meta.env.VITE_API_URL || '/api'
+    const response = await axios.post(`${apiBaseURL}/auth/refresh`, { refreshToken })
+    const accessToken = response.data?.data?.accessToken
+    const nextRefreshToken = response.data?.data?.refreshToken
+
+    if (!accessToken) {
+      throw new Error('刷新响应缺少 accessToken')
+    }
+
+    localStorage.setItem(ACCESS_TOKEN_KEY, accessToken)
+    if (nextRefreshToken) {
+      localStorage.setItem(REFRESH_TOKEN_KEY, nextRefreshToken)
+    }
+
+    return accessToken
+  })().finally(() => {
+    refreshPromise = null
+  })
+
+  return refreshPromise
+}
+
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('milk_access_token')
+    const token = localStorage.getItem(ACCESS_TOKEN_KEY)
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
@@ -22,33 +69,22 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config as any
-    
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    const originalRequest = error.config as (AxiosRequestConfig & { _retry?: boolean }) | undefined
+
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
       originalRequest._retry = true
-      
+
       try {
-        const refreshToken = localStorage.getItem('milk_refresh_token')
-        if (!refreshToken) {
-          throw new Error('No refresh token')
-        }
-        
-        const response = await axios.post('/api/auth/refresh', { refreshToken })
-        const { accessToken, refreshToken: newRefreshToken } = response.data.data
-        
-        localStorage.setItem('milk_access_token', accessToken)
-        localStorage.setItem('milk_refresh_token', newRefreshToken)
-        
+        const accessToken = await refreshAccessToken()
+        originalRequest.headers = originalRequest.headers || {}
         originalRequest.headers.Authorization = `Bearer ${accessToken}`
         return api(originalRequest)
       } catch (refreshError) {
-        localStorage.removeItem('milk_access_token')
-        localStorage.removeItem('milk_refresh_token')
-        window.location.href = '/login'
+        clearTokensAndRedirect()
         return Promise.reject(refreshError)
       }
     }
-    
+
     return Promise.reject(error)
   }
 )

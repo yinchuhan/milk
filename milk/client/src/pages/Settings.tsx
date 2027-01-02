@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { User, Lock, Bell, Shield, Palette, HelpCircle, Save } from 'lucide-react'
 import { useAuthStore } from '../stores/authStore'
+import { authService } from '../services/authService'
 import Avatar from '../components/common/Avatar'
 import Button from '../components/common/Button'
 import Input from '../components/common/Input'
@@ -24,9 +25,45 @@ export default function Settings() {
     location: user?.location || '',
     website: ''
   })
-  
-  const handleSave = () => {
-    console.log('Saving...', formData)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [saveSuccess, setSaveSuccess] = useState(false)
+
+  useEffect(() => {
+    setFormData({
+      nickname: user?.nickname || '',
+      signature: user?.signature || '',
+      location: user?.location || '',
+      website: ''
+    })
+  }, [user])
+
+  const handleSave = async () => {
+    if (!user || saving) return
+
+    const nickname = formData.nickname.trim()
+    if (nickname.length < 2 || nickname.length > 20) {
+      setSaveError('昵称长度需为 2-20 个字符')
+      return
+    }
+
+    setSaving(true)
+    setSaveError(null)
+    setSaveSuccess(false)
+
+    try {
+      const updatedUser = await authService.updateProfile({
+        nickname,
+        signature: formData.signature.trim(),
+        location: formData.location.trim()
+      })
+      updateUser(updatedUser)
+      setSaveSuccess(true)
+    } catch (error: any) {
+      setSaveError(error.response?.data?.message || '资料保存失败，请稍后重试')
+    } finally {
+      setSaving(false)
+    }
   }
   
   return (
@@ -41,7 +78,6 @@ export default function Settings() {
       </motion.div>
       
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        {/* Sidebar */}
         <div className="lg:col-span-1">
           <div className="card p-4">
             <div className="flex items-center gap-4 mb-6 pb-6 border-b border-milk-border">
@@ -74,7 +110,6 @@ export default function Settings() {
           </div>
         </div>
         
-        {/* Content */}
         <div className="lg:col-span-3">
           <motion.div
             key={activeTab}
@@ -126,10 +161,18 @@ export default function Settings() {
                     value={formData.website}
                     onChange={(e) => setFormData({...formData, website: e.target.value})}
                     placeholder="https://yourwebsite.com"
+                    helper="当前后端资料接口暂不支持保存个人网站"
                   />
-                  
+
+                  {saveError && (
+                    <p className="text-sm text-red-600" role="alert">{saveError}</p>
+                  )}
+                  {saveSuccess && (
+                    <p className="text-sm text-milk-green" role="status">资料已保存</p>
+                  )}
+
                   <div className="flex justify-end">
-                    <Button onClick={handleSave}>
+                    <Button onClick={handleSave} isLoading={saving} disabled={saving}>
                       <Save className="w-4 h-4" />
                       保存更改
                     </Button>
@@ -188,7 +231,7 @@ export default function Settings() {
                 </div>
               </div>
             )}
-            
+
             {['privacy', 'appearance', 'help'].includes(activeTab) && (
               <div className="text-center py-16">
                 <p className="text-milk-gray text-lg">{tabs.find(t => t.key === activeTab)?.label}功能开发中...</p>

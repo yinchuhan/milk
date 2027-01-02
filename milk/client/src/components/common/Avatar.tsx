@@ -1,7 +1,7 @@
-import { User } from '../../types/user'
+import { UserSummary } from '../../types/user'
 
 interface AvatarProps {
-  user?: User | null
+  user?: UserSummary | null
   size?: 'sm' | 'md' | 'lg' | 'xl'
   showOnline?: boolean
   className?: string
@@ -17,7 +17,7 @@ const sizeMap = {
 export default function Avatar({ user, size = 'md', showOnline = false, className = '' }: AvatarProps) {
   const sizeClass = sizeMap[size]
   const showIndicator = showOnline && user?.isOnline
-  
+
   return (
     <div className={`relative inline-block ${className}`}>
       <img

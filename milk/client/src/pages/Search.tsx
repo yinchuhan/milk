@@ -1,12 +1,18 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Search as SearchIcon, Users, Hash, FileText, X } from 'lucide-react'
 import Avatar from '../components/common/Avatar'
 import Button from '../components/common/Button'
 
 export default function Search() {
-  const [searchTerm, setSearchTerm] = useState('')
+  const [searchParams] = useSearchParams()
+  const [searchTerm, setSearchTerm] = useState(searchParams.get('q') || '')
   const [activeTab, setActiveTab] = useState<'all' | 'users' | 'posts' | 'topics'>('all')
+
+  useEffect(() => {
+    setSearchTerm(searchParams.get('q') || '')
+  }, [searchParams])
   
   const tabs = [
     { key: 'all', label: '全部', icon: SearchIcon },

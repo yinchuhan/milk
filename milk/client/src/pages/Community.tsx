@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { useParams, Link } from 'react-router-dom'
-import { Users, Calendar, MapPin, Plus, MessageCircle, Share2, MoreHorizontal } from 'lucide-react'
+import { useParams } from 'react-router-dom'
+import { Users, Calendar } from 'lucide-react'
 import Avatar from '../components/common/Avatar'
 import Button from '../components/common/Button'
 
@@ -119,7 +119,7 @@ export default function Community() {
               transition={{ delay: i * 0.05 }}
               className="card p-4 flex items-center gap-4"
             >
-              <Avatar user={{ nickname: `成员${i}`, avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=member${i}`, isOnline: i % 2 === 0, gender: i % 2, level: i }} size="md" showOnline />
+              <Avatar user={{ nickname: `成员${i}`, avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=member${i}`, isOnline: i % 2 === 0, gender: i % 2 === 0 ? 2 : 1, level: i }} size="md" showOnline />
               <div className="flex-1">
                 <h3 className="font-heading font-semibold">成员 {i}</h3>
                 <p className="text-sm text-milk-gray">Lv.{i}</p>

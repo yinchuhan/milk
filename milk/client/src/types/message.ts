@@ -1,9 +1,9 @@
-import { User } from './user'
+import { UserSummary } from './user'
 
 export interface Message {
   _id: string
   conversation: string
-  sender: User
+  sender: UserSummary
   type: 'text' | 'image' | 'file' | 'emoji'
   content: string
   status: 0 | 1 | 2
@@ -13,7 +13,7 @@ export interface Message {
 
 export interface Conversation {
   _id: string
-  participants: User[]
+  participants: UserSummary[]
   lastMessage?: Message
   unreadCount: number
   createdAt: string

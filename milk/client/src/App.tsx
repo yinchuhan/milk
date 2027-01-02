@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
+import { Loader2 } from 'lucide-react'
 import MainLayout from './components/layout/MainLayout'
 import Home from './pages/Home'
 import Login from './pages/Login'
@@ -13,34 +14,49 @@ import Community from './pages/Community'
 import Search from './pages/Search'
 import { useAuthStore } from './stores/authStore'
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated } = useAuthStore()
-  
+function FullScreenLoading() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-milk-light">
+      <Loader2 className="w-8 h-8 animate-spin text-milk-orange" />
+    </div>
+  )
+}
+
+function ProtectedRoute({ children }: { children: ReactNode }) {
+  const { isAuthenticated, isLoading } = useAuthStore()
+
+  if (isLoading) {
+    return <FullScreenLoading />
+  }
+
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />
   }
-  
+
   return <>{children}</>
 }
 
 function App() {
-  const { loadUser } = useAuthStore()
-  
+  const loadUser = useAuthStore((state) => state.loadUser)
+
   useEffect(() => {
     loadUser()
   }, [loadUser])
-  
+
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        
-        <Route path="/" element={
-          <ProtectedRoute>
-            <MainLayout />
-          </ProtectedRoute>
-        }>
+
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <MainLayout />
+            </ProtectedRoute>
+          }
+        >
           <Route index element={<Home />} />
           <Route path="profile/:id?" element={<Profile />} />
           <Route path="messages" element={<Messages />} />
@@ -49,7 +65,10 @@ function App() {
           <Route path="settings" element={<Settings />} />
           <Route path="community/:id" element={<Community />} />
           <Route path="search" element={<Search />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
+
+        <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </BrowserRouter>
   )

@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Heart, MessageCircle, UserPlus, At, Share2, Bell } from 'lucide-react'
+import { Heart, MessageCircle, UserPlus, AtSign, Share2, Bell } from 'lucide-react'
 import Avatar from '../components/common/Avatar'
 import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
@@ -61,7 +61,7 @@ const iconMap = {
   like: Heart,
   comment: MessageCircle,
   follow: UserPlus,
-  mention: At,
+  mention: AtSign,
   share: Share2
 }
 
@@ -131,7 +131,7 @@ export default function Notifications() {
           )
         })}
       </div>
-      
+
       {notifications.length === 0 && (
         <motion.div
           initial={{ opacity: 0 }}

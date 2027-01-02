@@ -5,7 +5,6 @@ import { MapPin, Calendar, Link as LinkIcon, Edit2, Settings, UserPlus, MessageC
 import { useAuthStore } from '../stores/authStore'
 import Avatar from '../components/common/Avatar'
 import Button from '../components/common/Button'
-import { User } from '../types/user'
 import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
 
@@ -44,16 +43,13 @@ export default function Profile() {
   
   return (
     <div>
-      {/* Profile Header */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         className="relative"
       >
-        {/* Background */}
         <div className="h-48 bg-gradient-to-r from-milk-orange via-milk-blue to-milk-green" />
         
-        {/* Avatar */}
         <div className="absolute -bottom-16 left-6">
           <div className="relative">
             <Avatar user={profileUser} size="xl" showOnline />
@@ -65,7 +61,6 @@ export default function Profile() {
           </div>
         </div>
         
-        {/* Actions */}
         <div className="absolute top-4 right-4 flex gap-2">
           {isOwnProfile ? (
             <Button variant="secondary" size="sm">
@@ -87,7 +82,6 @@ export default function Profile() {
         </div>
       </motion.div>
       
-      {/* Profile Info */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -136,7 +130,6 @@ export default function Profile() {
           </div>
         </div>
         
-        {/* Experience Bar */}
         <div className="mb-6">
           <div className="flex items-center justify-between text-sm mb-1">
             <span className="text-milk-gray">经验值</span>
@@ -151,7 +144,6 @@ export default function Profile() {
         </div>
       </motion.div>
       
-      {/* Tabs */}
       <div className="mt-6 border-b border-milk-border">
         <div className="flex px-6">
           {tabs.map((tab) => (
@@ -177,7 +169,6 @@ export default function Profile() {
         </div>
       </div>
       
-      {/* Content */}
       <div className="p-6">
         {activeTab === 'posts' && (
           <div className="space-y-4">

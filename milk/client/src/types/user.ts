@@ -25,6 +25,12 @@ export interface User {
   updatedAt: string
 }
 
+/**
+ * Embedded user projections and intentionally partial UI fixtures only
+ * guarantee the fields rendered by common components.
+ */
+export type UserSummary = Partial<User> & Pick<User, 'nickname'>
+
 export interface AuthResponse {
   success: boolean
   message?: string
