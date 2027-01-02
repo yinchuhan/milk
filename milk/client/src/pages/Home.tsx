@@ -95,6 +95,7 @@ export default function Home() {
 
   return (
     <div className="space-y-6">
+      {/* Create Post */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -168,6 +169,7 @@ export default function Home() {
         </div>
       )}
 
+      {/* Posts Feed */}
       {!loading && posts.length > 0 && (
         <div className="space-y-6">
           {posts.map((post, index) => (
@@ -178,6 +180,7 @@ export default function Home() {
               transition={{ delay: index * 0.05 }}
               className="card overflow-hidden"
             >
+              {/* Post Header */}
               <div className="p-4 flex items-start justify-between">
                 <div className="flex gap-3">
                   <Avatar user={post.author} size="md" showOnline />
@@ -203,9 +206,11 @@ export default function Home() {
                 </button>
               </div>
 
+              {/* Post Content */}
               <div className="px-4 pb-4">
                 <p className="whitespace-pre-wrap text-base leading-relaxed">{post.content}</p>
 
+                {/* Topics */}
                 {post.topics.length > 0 && (
                   <div className="flex flex-wrap gap-2 mt-3">
                     {post.topics.map((topic) => (
@@ -217,6 +222,7 @@ export default function Home() {
                 )}
               </div>
 
+              {/* Post Images */}
               {post.images.length > 0 && (
                 <div className="px-4 pb-4">
                   <div className="rounded-xl overflow-hidden">
@@ -225,6 +231,7 @@ export default function Home() {
                 </div>
               )}
 
+              {/* Post Actions */}
               <div className="px-4 py-3 border-t border-milk-border flex items-center justify-between">
                 <button
                   type="button"
@@ -270,6 +277,7 @@ export default function Home() {
         </div>
       )}
 
+      {/* Load More */}
       {!loading && hasMore && (
         <div className="text-center py-8">
           <Button
